@@ -74,13 +74,13 @@ st.markdown(
     """
 Edmonds-Karp sucht für **jeden** Weg eine neue Breitensuche - und wirft dabei fast alles wieder weg, was sie über das Netz gelernt hat. **Dinic** nutzt sie besser:
 eine Breitensuche gibt jedem Knoten sein **Niveau** (seine Entfernung von der Quelle S), der **Niveaugraph** enthält nur Kanten von Niveau k nach k + 1, und darin füllt eine Tiefensuche **alle** kürzesten Wege auf,
-bis kein Weg mehr übrig ist - der **blockierende Fluss**. Danach ist die Entfernung von S nach T echt größer geworden, eine neue **Phase** beginnt. Es gibt höchstens |V| − 1 Phasen, auf den Netzen dieser Demo sind es im Mittel weniger als zwei.
-Diese Demo zeigt, wie viel Suchaufwand das spart, wie eine **Zeigerliste** Sackgassen nur einmal besuchen lässt, und wo der Vorsprung klein bleibt.
+bis kein Weg mehr übrig ist - der **blockierende Fluss**. Danach ist die Entfernung von S nach T echt größer geworden, eine neue **Phase** beginnt. Es gibt höchstens |V| − 1 Phasen, auf den Standardnetzen sind es im Mittel weniger als zwei.
+Diese Demo zeigt, wie viel Suchaufwand das spart, wie eine **Zeigerliste** Sackgassen nur einmal besuchen lässt, und wo der Vorsprung klein sein kann.
 """
 )
 st.caption(
     "Anders als die Fall-Demos im Portfolio, die an einem Anwendungsfall mehrere Verfahren vergleichen, zeigt diese Demo - zweites Stück der Netzwerkfluss-Linie der \"Konzepte\"-Reihe, Fortsetzung der Demo \"Edmonds-Karp\" - **ein** Verfahren an einem wachsenden Beispiel. "
-    "Auf Einheitsnetzen ist Dinic der Algorithmus von **Hopcroft–Karp** aus der Matching-Linie. Die Schwächen dieses Stücks sind die Ansatzpunkte der nächsten: **Push-Relabel** (Fluss ohne Wege, gebaut) und **Successive Shortest Paths** (die Kosten entscheiden, gebaut)."
+    "Auf bipartiten Einheitsnetzen ist Dinic der Algorithmus von **Hopcroft–Karp** aus der Matching-Linie. Die Schwächen dieses Stücks sind die Ansatzpunkte der nächsten: **Push-Relabel** (Fluss ohne Wege, gebaut) und **Successive Shortest Paths** (die Kosten entscheiden, gebaut)."
 )
 
 with st.expander("So funktioniert Dinic", expanded=True):
@@ -114,11 +114,11 @@ with st.sidebar:
     st.header("⚙️ Einstellungen")
     net_key = st.selectbox(
         "Netz", list(C.NETS), key="net_select", format_func=lambda k: C.NETS[k],
-        help="Ein zufälliges Distributionsnetz, oder eines der festen Einheitsnetze: die Treppe braucht 6 Phasen, die Zuordnungskette eine (Dinic auf Einheitsnetzen ist Hopcroft–Karp).",
+        help="Ein zufälliges Distributionsnetz, oder eines der festen Einheitsnetze: die Treppe braucht 6 Phasen, die Zuordnungskette eine (Dinic auf bipartiten Einheitsnetzen ist Hopcroft–Karp).",
     )
     blocking = st.radio(
         "Blockierender Fluss", list(C.BLOCKING_LABELS), key="blocking_radio", format_func=lambda k: C.BLOCKING_LABELS[k],
-        help="Mit oder ohne Zeigerliste: dieselben Wege, aber ohne Zeiger besucht die Tiefensuche Sackgassen immer wieder. Bei den Standardeinstellungen durchsucht Dinic über 100 Netze im Mittel 254 Kanten mit und 436 ohne Zeigerliste (Edmonds-Karp: 525).",
+        help="Mit oder ohne Zeigerliste: dieselben Wege, aber ohne Zeiger sieht die Tiefensuche volle und unpassende Kanten sowie Sackgassen immer wieder an. Bei den Standardeinstellungen durchsucht Dinic über 100 Netze im Mittel 254 Kanten mit und 436 ohne Zeigerliste (Edmonds-Karp: 525).",
     )
     if net_key == "random":
         seed_widget("p_slider")
@@ -131,13 +131,13 @@ with st.sidebar:
         s = st.slider("Filialen", *bounds("s_slider"), key="s_slider", help="Anzahl der Filialen (unten im Netz).")
         st.session_state[KEPT["s_slider"]] = s
         seed_widget("density_slider")
-        density = st.slider("Netzdichte [%]", *bounds("density_slider"), key="density_slider", step=10, help="Anteil der möglichen Lanes (Werk → Verteilzentrum, Verteilzentrum → Filiale), die es gibt. Bei 100 % genügt fast immer eine Phase (im Mittel 1,0), bei mittlerer Dichte sind es die meisten (Höhepunkt bei 60 %: 1,7).")
+        density = st.slider("Netzdichte [%]", *bounds("density_slider"), key="density_slider", step=10, help="Anteil der möglichen Lanes (Werk → Verteilzentrum, Verteilzentrum → Filiale), die es gibt. Bei 100 % genügt fast immer eine Phase (im Mittel 1,0), bei mittlerer Dichte sind es die meisten (Höhepunkt bei 60 %: 1,7; jeweils bei sonst Standardwerten).")
         st.session_state[KEPT["density_slider"]] = density
         seed_widget("spread_slider")
         spread = st.slider("Streuung der Lane-Breiten [%]", *bounds("spread_slider"), key="spread_slider", step=25, help="0 = alle Lanes einer Stufe gleich breit, 100 = Kapazitäten gleichverteilt von 1 bis zum Doppelten der Grundbreite.")
         st.session_state[KEPT["spread_slider"]] = spread
         seed_widget("load_slider")
-        load = st.slider("Auslastung [% der Werkskapazität]", *bounds("load_slider"), key="load_slider", step=10, help="Gesamtnachfrage der Filialen in Prozent der gesamten Werkskapazität. Über 100 % können die Werke die Nachfrage nie decken. Bei 40 % genügt fast immer eine Phase (1,05), bei 120 % sind es im Mittel 1,8.")
+        load = st.slider("Auslastung [% der Werkskapazität]", *bounds("load_slider"), key="load_slider", step=10, help="Gesamtnachfrage der Filialen in Prozent der gesamten Werkskapazität. Über 100 % übersteigt die Nachfrage die Werkskapazität in der Regel (bei kleinen Netzen kann die Abrundung das aufheben). Bei 40 % genügt fast immer eine Phase (1,05), bei 120 % sind es im Mittel 1,8 (bei sonst Standardwerten).")
         st.session_state[KEPT["load_slider"]] = load
         seed_widget("seed_input")
         seed = st.number_input("Zufalls-Seed", *bounds("seed_input"), key="seed_input", step=1)
@@ -299,7 +299,7 @@ with st.expander("🔧 Wie wir das erreichen – Verfahren im Vergleich"):
         rows.append((label, r.value, f"{len(r.phases)} Phasen", r.n_paths, r.scanned_total, dead))
     rows.append(("Edmonds-Karp", ekres.value, f"{len(ekres.rounds)} Wege", len(ekres.rounds), ekres.scanned_total, "–"))
     st.table({"Verfahren": [r[0] for r in rows], "Flusswert": [r[1] for r in rows], "Suchdurchgänge": [r[2] for r in rows], "Wege": [r[3] for r in rows], "durchsuchte Kanten": [r[4] for r in rows], "Sackgassen-Besuche": [str(r[5]) for r in rows]})
-    st.caption("Alle drei erreichen denselben Flusswert und finden denselben Schnitt. Dinic mit und ohne Zeigerliste füllen genau dieselben Wege auf; sie unterscheiden sich nur in den Sackgassen-Besuchen und damit im Aufwand.")
+    st.caption("Alle drei erreichen denselben Flusswert und finden denselben Schnitt. Dinic mit und ohne Zeigerliste füllen genau dieselben Wege auf; sie unterscheiden sich im Aufwand: ohne Zeiger werden volle und unpassende Kanten sowie Sackgassen immer wieder angesehen.")
     st.markdown("**Protokoll der Phasen** (aktuelle Einstellung)")
     if res.phases:
         st.dataframe({"Phase": list(range(1, len(res.phases) + 1)), "Niveau von T": [ph.level for ph in res.phases], "Wege": [len(ph.paths) for ph in res.phases],
@@ -313,7 +313,7 @@ st.markdown("---")
 # --- Experimente -------------------------------------------------------------------------------------------------------------------------
 
 st.subheader("🔬 Wächst der Suchaufwand langsamer als bei Edmonds-Karp?")
-st.caption("Edmonds-Karp durchsucht bei wachsendem Netz schneller als die Kantenzahl (Steigung 1,7 bis 1,9 in der Demo dazu). Dinic baut je Phase einen Niveaugraph und sucht darin mit Zeigerliste; wie wächst sein Aufwand?")
+st.caption("Edmonds-Karp durchsucht bei wachsendem Netz schneller als die Kantenzahl (Steigung etwa 1,7 in der Demo dazu). Dinic baut je Phase einen Niveaugraph und sucht darin mit Zeigerliste; wie wächst sein Aufwand?")
 if st.button("Netze von 12 bis 166 Knoten durchrechnen (dauert einige Sekunden)", key="scaling_start"):
     st.session_state["scaling_on"] = True
 if st.session_state.get("scaling_on"):
@@ -338,11 +338,11 @@ else:
     q1, q2, q3 = st.columns(3)
     q1.metric("Aufwand ohne ÷ mit Zeigerliste (Mittel)", _f(dist["nopointer_mean"] / dist["dinic_mean"], 2), help="Mittel der durchsuchten Kanten ohne Zeigerliste geteilt durch das Mittel mit Zeigerliste.")
     q2.metric("Größter Faktor eines Netzes", _f(max(factors), 1), help="Das Netz mit dem größten Unterschied zwischen ohne und mit Zeigerliste.")
-    q3.metric("Netze mit gleichem Aufwand", _share(sum(1 for f in factors if f == 1) / len(factors)), help="Anteil der Netze, in denen die Zeigerliste nichts einspart (keine Sackgasse besucht).")
-    st.caption("Beide Varianten füllen auf jedem Netz genau dieselben Wege auf; die Zeigerliste spart nur Sackgassen-Besuche. Sie ändert nicht die Zahl der Phasen, aber den Aufwand je Phase: jede Kante wird pro Phase höchstens einmal als Sackgasse oder als gesperrte Kante angesehen.")
+    q3.metric("Netze mit gleichem Aufwand", _share(sum(1 for f in factors if f == 1) / len(factors)), help="Anteil der Netze, in denen die Zeigerliste nichts einspart.")
+    st.caption("Beide Varianten füllen auf jedem Netz genau dieselben Wege auf; die Zeigerliste spart das wiederholte Ansehen voller und unpassender Kanten und von Sackgassen. Sie ändert nicht die Zahl der Phasen, aber den Aufwand je Phase: jede Kante wird pro Phase höchstens einmal als Sackgasse oder als gesperrte Kante angesehen.")
 
-st.subheader("🔬 Einheitsnetze: Dinic ist Hopcroft–Karp")
-st.caption("Auf Netzen mit lauter Kapazität 1 (Zuordnung von Fahrzeugen zu Aufträgen) sind die Phasen von Dinic genau die von Hopcroft–Karp; ihre Zahl ist höchstens etwa $2\\sqrt{n}$. Die **Treppe** aus der Hopcroft–Karp-Demo treibt sie am höchsten (etwa $\\sqrt{2n}$), Zufallsnetze bleiben weit darunter.")
+st.subheader("🔬 Bipartite Einheitsnetze: Dinic ist Hopcroft–Karp")
+st.caption("Auf Netzen mit lauter Kapazität 1 (Zuordnung von Fahrzeugen zu Aufträgen) sind die Phasen von Dinic die von Hopcroft–Karp; ihre Zahl ist höchstens etwa $2\\sqrt{n}$. Die **Treppe** aus der Hopcroft–Karp-Demo treibt sie unter den gezeigten Netzen am höchsten (etwa $\\sqrt{2n}$), Zufallsnetze bleiben weit darunter.")
 if st.button("Einheitsnetze durchrechnen (dauert wenige Sekunden)", key="unit_start"):
     st.session_state["unit_on"] = True
 if st.session_state.get("unit_on"):
@@ -366,7 +366,7 @@ st.markdown(
 |---|---|---|
 | **Nur die Menge zählt** | Dinic füllt dieselben Wege auf wie Edmonds-Karp und ist genauso kostenblind: welche Lanes der Fluss benutzt, entscheidet die Reihenfolge der Kanten, nicht der Preis. | **Successive Shortest Paths**: der billigste Weg im Restgraphen entscheidet |
 | **Fluss wird über Wege gebaut** | Auch Dinic legt den Fluss Weg für Weg. Im schlechtesten Fall kostet das $O(V^2 E)$; auf den Netzen dieser Demo braucht es weit weniger als $\\lvert V\\rvert-1$ Phasen (höchstens 4 von 18 auf den Standardnetzen), aber die Schranke bleibt. | **Push-Relabel** (gebaut): Überschüsse lokal schieben, Höhen anheben |
-| **Die Wege sind gleich lang** | Auf dem geschichteten Distributionsnetz genügt bei größeren Netzen meist **eine** Phase. Mehr als zwei Phasen gibt es dort selten (im Mittel 1,7, höchstens 4); erst Einheitsnetze wie die Treppe treiben die Phasenzahl hoch - und dort ist der Vorsprung gegen Edmonds-Karp klein. | Die Treppe zeigt die Grenze |
+| **Die Wege sind gleich lang** | Auf dem geschichteten Distributionsnetz genügt bei größeren Netzen meist **eine** Phase. Auf den Standardnetzen gibt es selten mehr als zwei (im Mittel 1,7, höchstens 4); erst Einheitsnetze wie die Treppe treiben die Phasenzahl hoch - bei der Preset-Treppe (20 Fahrzeuge) ist der Vorsprung gegen Edmonds-Karp klein. | Die Treppe zeigt die Grenze |
 | **Ein Gut, teilbar** | Alle Waren sind gleich und beliebig teilbar. Mehrere Güter auf gemeinsamen Kanten machen den Fluss im Allgemeinen gebrochen. | **Mehrgüterfluss** (gebaut: multicommodity-demo) |
 | **Ein Zeitpunkt** | Das Netz gilt für eine Periode; wer über mehrere Perioden mit Lagerhaltung plant, dehnt das Netz zeitlich aus. | Fall-Demo \"Distributionsnetzwerk-Optimierung\" |
 """
