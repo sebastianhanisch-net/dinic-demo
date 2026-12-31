@@ -75,7 +75,7 @@ st.markdown(
 Edmonds-Karp sucht für **jeden** Weg eine neue Breitensuche - und wirft dabei fast alles wieder weg, was sie über das Netz gelernt hat. **Dinic** nutzt sie besser:
 eine Breitensuche gibt jedem Knoten sein **Niveau** (seine Entfernung von der Quelle S), der **Niveaugraph** enthält nur Kanten von Niveau k nach k + 1, und darin füllt eine Tiefensuche **alle** kürzesten Wege auf,
 bis kein Weg mehr übrig ist - der **blockierende Fluss**. Danach ist die Entfernung von S nach T echt größer geworden, eine neue **Phase** beginnt. Es gibt höchstens |V| − 1 Phasen, auf den Standardnetzen sind es im Mittel weniger als zwei.
-Diese Demo zeigt, wie viel Suchaufwand das spart, wie eine **Zeigerliste** Sackgassen nur einmal besuchen lässt, und wo der Vorsprung klein sein kann.
+Diese Demo zeigt, wie viel Suchaufwand das spart, wie eine **Zeigerliste** verhindert, dass dieselbe Kante je Phase mehrmals aufgegeben wird, und wo der Vorsprung klein sein kann.
 """
 )
 st.caption(
@@ -384,7 +384,7 @@ with st.expander("📐 Mathematische Formulierung"):
 
 **Blockierender Fluss.** Ein Fluss $g$ in $L_f$ (aufgefüllt Weg für Weg) heißt *blockierend*, wenn jeder $s$-$t$-Weg in $L_f$ eine durch $g$ volle Kante enthält. Ihn findet die Tiefensuche mit Zeigerliste in $O(|V|\cdot|E|)$: jede Kante wird als Sackgasse oder gesperrte Kante höchstens einmal übersprungen (insgesamt $O(|E|)$), und jeder der höchstens $|E|$ Wege kostet $O(|V|)$.
 
-**Lemma.** Nach jeder Phase gilt $\ell_{f'}(t)>\ell_f(t)$. *Beweisskizze:* Neue Kanten im Restgraphen sind Rückkanten voller Niveaukanten und führen von Niveau $k+1$ nach $k$; ein Weg, der nur Niveaukanten und Rückkanten nutzt, wird mit jeder Rückkante länger. Ein Weg gleicher Länge bestünde nur aus Niveaukanten, wäre also durch den blockierenden Fluss gesperrt.
+**Lemma.** Nach jeder Phase gilt $\ell_{f'}(t)>\ell_f(t)$. *Beweisskizze:* Neue Kanten im Restgraphen sind Rückkanten von Niveaukanten, auf die Fluss gelegt wurde (voll müssen diese nicht sein), und führen von Niveau $k+1$ nach $k$; ein Weg, der nur Niveaukanten und Rückkanten nutzt, wird mit jeder Rückkante länger. Ein Weg gleicher Länge bestünde nur aus Niveaukanten, wäre also durch den blockierenden Fluss gesperrt.
 
 **Laufzeit.** Wegen $\ell(t)\le |V|-1$ gibt es höchstens $|V|-1$ Phasen: **$O(|V|^2\cdot|E|)$** im Allgemeinen. Auf Einheitsnetzen (alle Kapazitäten 1) dauert eine Phase $O(|E|)$, und nach $\sqrt{|E|}$ Phasen bleibt höchstens $\sqrt{|E|}$ Restfluss: **$O(|E|\sqrt{|E|})$**; für bipartite Zuordnung ist das der Algorithmus von Hopcroft und Karp mit $O(|E|\sqrt{|V|})$.
 
